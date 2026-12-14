@@ -147,8 +147,18 @@ footer{font-size:14px;color:var(--mute)}.foot{display:flex;flex-wrap:wrap;justif
 #tip{position:fixed;z-index:30;pointer-events:none;background:var(--night);color:#fff;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:8px;max-width:260px;display:none;white-space:pre-line;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 .hero .note{color:#c9d1ff}
+.vid{background:var(--panel)}
+.vbox{display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap;margin-top:18px}
+.vstage{position:relative;flex:none;width:min(300px,72vw);aspect-ratio:9/16;border-radius:22px;overflow:hidden;background:#3d4a63}
+.vstage canvas,.vstage video{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
+.vside{flex:1 1 240px;display:flex;flex-direction:column;gap:12px;max-width:420px}
+.vside button{border-color:var(--ink)}
+.vside .pri{background:var(--ink);color:var(--bg)}
+.vacts{display:flex;gap:8px}.vacts button{flex:1}
+.vbar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.vbar i{display:block;height:100%;width:0;background:var(--ink)}
+#vMsg{color:var(--mute);font-size:14px}
 @media(max-width:860px){.head,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.cols{height:180px}.col .pad b{font-size:12px}.optl{display:none}.opts .seg{display:flex;width:100%}.opts .seg button{flex:1 1 0;min-width:0;padding:0 4px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.cols{height:180px}.col .pad b{font-size:12px}.vstage{margin-inline:auto}.vside{max-width:none}.optl{display:none}.opts .seg{display:flex;width:100%}.opts .seg button{flex:1 1 0;min-width:0;padding:0 4px}}
 @media(prefers-reduced-motion:no-preference){.deck{scroll-behavior:smooth}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -220,6 +230,22 @@ footer{font-size:14px;color:var(--mute)}.foot{display:flex;flex-wrap:wrap;justif
   <h2>Your biggest days</h2>
   <p class="lead">The ten longest activities of the year by moving time.</p>
   <div class="scroll" style="margin-top:14px"><table class="stack" id="topT"></table></div>
+ </div>
+</section>
+
+<section class="band post vid" id="video">
+ <div class="wrap">
+  <h2>Your year as a story video</h2>
+  <p class="lead">A short recap of your highlights, sized for Instagram stories. It's made right here in your browser.</p>
+  <div class="vbox">
+   <div class="vstage"><canvas id="vcv" width="1080" height="1920" aria-label="Recap video preview"></canvas><video id="vout" playsinline controls loop muted hidden></video></div>
+   <div class="vside">
+    <button type="button" class="pri" id="vMake">Make my video</button>
+    <div class="vbar" id="vBar" hidden><i></i></div>
+    <div class="vacts" id="vActs" hidden><button type="button" id="vShare">Share to story</button><button type="button" id="vDl">Download</button></div>
+    <p id="vMsg">About 25 seconds long, 1080 × 1920. Keep this tab open while it records.</p>
+   </div>
+  </div>
  </div>
 </section>
 
@@ -440,7 +466,7 @@ function render(){
     {v:t.active,u:'',l:'active days',c:p&&chg(t.active,p.active,pl)}
   ].filter(Boolean);
   $('#kpis').innerHTML=k.map(x=>`<div class="kpi"><div class="big">${x.v}<span style="font-size:.5em"> ${x.u}</span></div><div class="lab">${x.l}</div>${x.c||''}</div>`).join('');
-  heat(S);cards(S);monthly(S);typesList(S);topTable(S);
+  heat(S);cards(S);monthly(S);typesList(S);topTable(S);vReset();
 }
 function heat(S){
   const y=S.year,jan1=new Date(y,0,1),off=(jan1.getDay()+6)%7,days=(new Date(y+1,0,1)-jan1)/864e5|0,ncol=Math.ceil((off+days)/7);
@@ -724,6 +750,82 @@ function topTable(S){
   const top=S.a.slice().sort((p,q)=>q.time-p.time).slice(0,10);
   $('#topT').innerHTML=`<thead><tr><th>Date</th><th>Activity</th><th>Type</th>${HAS.dist?`<th class="r">Distance</th>`:''}<th class="r">Time</th>${HAS.elev?`<th class="r">Climb</th>`:''}</tr></thead><tbody>${top.map(x=>`<tr><td>${fDay(x.date)}</td><td class="tname">${esc(x.name)}</td><td><span class="dot" style="background:${FCOL[x.fam]}"></span>${esc(x.type)}</td>${HAS.dist?`<td class="r">${x.dist?fDist(x.dist)+' '+uD():''}</td>`:''}<td class="r">${fH(x.time)}</td>${HAS.elev?`<td class="r">${x.elev?fElev(x.elev)+' '+uE():''}</td>`:''}</tr>`).join('')}</tbody>`;
 }
+
+/* ---------- story video ---------- */
+const VW=1080,VH=1920,VFPS=30;
+const VBG=[['#3d4a63','#8a6a5a','#d6a46e'],['#16204f','#3b3a8c','#c77fa8'],['#123a3a','#2f6b5c','#c9b77a'],['#2a1530','#8c3b3b','#f08a4b'],['#14233d','#2c5b8c','#9cc7d9']];
+let VID=null,VURL=null,VPLAN=null;
+const ease=t=>1-Math.pow(1-Math.min(1,Math.max(0,t)),3);
+function vPlan(){
+  const keep=INK;INK='white';
+  const list=CARDS.filter(o=>o.f!=='summary'&&o.f!=='empty').slice(0,9),sum=CARDS.find(o=>o.f==='summary');
+  const sc=[{k:'intro',d:2.4}];
+  list.forEach(o=>sc.push({k:'card',d:1.9,cv:sticker(o,'editorial')}));
+  if(sum)sc.push({k:'card',d:2.8,cv:sticker(sum,'editorial')});
+  sc.push({k:'outro',d:2.2});
+  INK=keep;let t=0;sc.forEach((s,i)=>{s.t0=t;t+=s.d;s.bg=VBG[i%VBG.length]});
+  const S=stats(YEAR);return{sc,T:t,year:YEAR,n:S.t.n,hours:fHours(S.t.time),dist:HAS.dist&&S.t.dist?fDist(S.t.dist)+' '+uD():''};
+}
+function vBg(c,a,b,m,t){
+  const mix=(p,q)=>{const x=parseInt(p.slice(1),16),y=parseInt(q.slice(1),16),f=k=>Math.round(((x>>k)&255)*(1-m)+((y>>k)&255)*m);return`rgb(${f(16)},${f(8)},${f(0)})`};
+  const g=c.createLinearGradient(0,0,VW*.6,VH);g.addColorStop(0,mix(a[0],b[0]));g.addColorStop(.55,mix(a[1],b[1]));g.addColorStop(1,mix(a[2],b[2]));
+  c.fillStyle=g;c.fillRect(0,0,VW,VH);
+  const gx=VW*(.5+.35*Math.sin(t*.35)),gy=VH*(.35+.2*Math.cos(t*.27)),r=c.createRadialGradient(gx,gy,0,gx,gy,VW*.9);
+  r.addColorStop(0,'rgba(255,255,255,.16)');r.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=r;c.fillRect(0,0,VW,VH);
+}
+function vFrame(c,P,t){
+  const sc=P.sc;let i=sc.findIndex(s=>t<s.t0+s.d);if(i<0)i=sc.length-1;const s=sc[i],lt=t-s.t0;
+  const nb=sc[i+1],m=nb&&lt>s.d-.4?ease((lt-(s.d-.4))/.4):0;vBg(c,s.bg,nb?nb.bg:s.bg,m,t);
+  const fin=ease(lt/.45),fout=i<sc.length-1?1-ease((lt-(s.d-.3))/.3):1,al=Math.min(fin,fout),dy=(1-fin)*70-(1-fout)*50;
+  c.save();c.globalAlpha=al;c.fillStyle='#fff';c.strokeStyle='#fff';c.textAlign='center';c.shadowColor='rgba(0,0,0,.35)';c.shadowBlur=18;
+  if(s.k==='card'){
+    const cv=s.cv,z=Math.min(.96,1560/cv.height)*(1+.025*lt/s.d);
+    c.translate(VW/2,VH/2+dy);c.scale(z,z);c.drawImage(cv,-cv.width/2,-cv.height/2);
+  }else if(s.k==='intro'){
+    c.translate(0,dy);
+    c.font=`500 34px ${MONO}`;c.fillText(`MILEPOSTS  —  ${P.year}`,VW/2,640);
+    c.font=`italic 400 110px ${SER}`;c.fillText('Your year in sport',VW/2,800);
+    const yr=String(P.year);c.font=`400 420px ${SER}`;c.fillText(yr,VW/2,1180);
+    const w=ease((lt-.4)/.8)*300;c.lineWidth=3;c.beginPath();c.moveTo(VW/2-30-w,1270);c.lineTo(VW/2-30,1270);c.moveTo(VW/2+30,1270);c.lineTo(VW/2+30+w,1270);c.stroke();star(c,VW/2,1270,14);
+    c.globalAlpha=al*ease((lt-.7)/.6);c.font=`400 40px ${MONO}`;
+    const cnt=Math.round(P.n*ease((lt-.5)/1.2));c.fillText(`${cnt.toLocaleString()} activities  ·  ${P.hours} h`,VW/2,1360);
+    if(P.dist)c.fillText(P.dist,VW/2,1420);
+  }else{
+    c.translate(0,dy);
+    c.font=`italic 400 120px ${SER}`;c.fillText(`See you in ${P.year+1}.`,VW/2,900);
+    c.lineWidth=3;c.beginPath();c.moveTo(VW/2-200,990);c.lineTo(VW/2-30,990);c.moveTo(VW/2+30,990);c.lineTo(VW/2+200,990);c.stroke();star(c,VW/2,990,14);
+    c.font=`500 34px ${MONO}`;c.fillText('MADE WITH MILEPOSTS',VW/2,1080);
+  }
+  c.restore();
+}
+function vPoster(){if(!CARDS.length)return;loadFonts().then(()=>{VPLAN=vPlan();vFrame($('#vcv').getContext('2d'),VPLAN,1.9)})}
+function vReset(){if(VURL)URL.revokeObjectURL(VURL);VID=null;VURL=null;const v=$('#vout');v.pause();v.removeAttribute('src');v.hidden=true;$('#vActs').hidden=true;$('#vBar').hidden=true;$('#vMake').disabled=false;$('#vMake').textContent='Make my video';$('#vMake').classList.add('pri');$('#vMsg').textContent='About 25 seconds long, 1080 × 1920. Keep this tab open while it records.';vPoster()}
+function vMime(){const L=['video/mp4;codecs=avc1.42E01E','video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm'];return window.MediaRecorder?L.find(m=>MediaRecorder.isTypeSupported(m)):null}
+async function vMake(){
+  const btn=$('#vMake'),mime=vMime(),cv=$('#vcv');
+  if(!mime||!cv.captureStream){$('#vMsg').textContent="This browser can't record video. Try Safari on iPhone or Chrome.";return}
+  await loadFonts();VPLAN=vPlan();const P=VPLAN,c=cv.getContext('2d');
+  $('#vout').hidden=true;$('#vActs').hidden=true;btn.disabled=true;btn.textContent='Recording…';$('#vBar').hidden=false;$('#vMsg').textContent='Recording your video. Keep this tab open.';
+  const st=cv.captureStream(VFPS),rec=new MediaRecorder(st,{mimeType:mime,videoBitsPerSecond:8e6}),parts=[];
+  rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+  const done=new Promise(r=>rec.onstop=r);
+  vFrame(c,P,0);rec.start(500);
+  const t0=performance.now();
+  await new Promise(res=>{const step=()=>{const t=(performance.now()-t0)/1000;vFrame(c,P,Math.min(t,P.T-.001));$('#vBar i').style.width=Math.min(100,t/P.T*100)+'%';if(t<P.T)requestAnimationFrame(step);else res()};requestAnimationFrame(step)});
+  rec.stop();st.getTracks().forEach(k=>k.stop());await done;
+  const type=mime.split(';')[0],ext=type==='video/mp4'?'mp4':'webm';
+  VID=new File([new Blob(parts,{type})],`mileposts-${P.year}-recap.${ext}`,{type});
+  if(VURL)URL.revokeObjectURL(VURL);VURL=URL.createObjectURL(VID);
+  const v=$('#vout');v.src=VURL;v.hidden=false;v.play().catch(()=>{});
+  $('#vBar').hidden=true;btn.disabled=false;btn.textContent='Make it again';btn.classList.remove('pri');$('#vShare').classList.add('pri');
+  const can=navigator.canShare&&navigator.canShare({files:[VID]});$('#vShare').hidden=!can;$('#vDl').classList.toggle('pri',!can);$('#vActs').hidden=false;
+  $('#vMsg').textContent=ext==='mp4'?`Ready: ${Math.round(P.T)} seconds, ${(VID.size/1048576).toFixed(1)} MB.${can?' Share to story opens your share sheet, then pick Instagram.':''}`:`Ready. This browser saves WebM, which Instagram may not accept. For an MP4, open this page in Safari or Chrome.`;
+}
+$('#vMake').addEventListener('click',()=>{vMake().catch(e=>{$('#vMsg').textContent="Couldn't record the video here. Try Safari on iPhone or Chrome.";$('#vMake').disabled=false;$('#vMake').textContent='Make my video';$('#vBar').hidden=true})});
+$('#vShare').addEventListener('click',e=>{if(!VID)return;navigator.share({files:[VID]}).then(()=>flash(e.target,'Shared'),err=>{if(err?.name!=='AbortError')$('#vDl').click()})});
+$('#vDl').addEventListener('click',e=>{if(!VID)return;const b=e.target;
+  if(DL)return DL.save({filename:VID.name,data:VID}).then(()=>flash(b,'Saved'),()=>flash(b,'Try again'));
+  const a=document.createElement('a');a.href=VURL;a.download=VID.name;document.body.appendChild(a);a.click();a.remove();flash(b,'Saved')});
 
 /* ---------- controls ---------- */
 function cardW(){const c=deck.querySelector('.slot');return c?c.getBoundingClientRect().width+16:300}
