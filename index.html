@@ -148,7 +148,7 @@ footer{font-size:14px;color:var(--mute)}.foot{display:flex;flex-wrap:wrap;justif
 .note{font-size:13px;color:var(--mute);margin-top:10px}
 .hero .note{color:#c9d1ff}
 @media(max-width:860px){.head,.two{grid-template-columns:minmax(0,1fr)}.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.cols{height:180px}.col .pad b{font-size:12px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.cols{height:180px}.col .pad b{font-size:12px}.optl{display:none}.opts .seg{display:flex;width:100%}.opts .seg button{flex:1 1 0;min-width:0;padding:0 4px}}
 @media(prefers-reduced-motion:no-preference){.deck{scroll-behavior:smooth}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -191,7 +191,7 @@ footer{font-size:14px;color:var(--mute)}.foot{display:flex;flex-wrap:wrap;justif
    <div><h2>Highlights</h2><p class="lead">Swipe through the cards. Every card can be copied or saved as an image for your story.</p></div>
    <div class="nav"><button type="button" id="prev" aria-label="Previous card">Back</button><span id="count">1 / 1</span><button type="button" id="next" aria-label="Next card">Next</button></div>
   </div>
-  <div class="opts"><span>Image style</span><div class="seg dk" role="group" aria-label="Image style"><button type="button" data-st="editorial" aria-pressed="true">Editorial</button><button type="button" data-st="ticket" aria-pressed="false">Ticket</button><button type="button" data-st="card" aria-pressed="false">Colour card</button></div><div class="seg dk" role="group" aria-label="Ink colour" id="inkSeg"><button type="button" data-ink="white" aria-pressed="true">White ink</button><button type="button" data-ink="black" aria-pressed="false">Black ink</button></div><span class="note" id="stNote"></span></div>
+  <div class="opts"><span class="optl">Image style</span><div class="seg dk" role="group" aria-label="Image style"><button type="button" data-st="editorial" aria-pressed="true">Editorial</button><button type="button" data-st="ticket" aria-pressed="false">Ticket</button><button type="button" data-st="card" aria-pressed="false">Colour card</button></div><div class="seg dk" role="group" aria-label="Ink colour" id="inkSeg"><button type="button" data-ink="white" aria-pressed="true">White ink</button><button type="button" data-ink="black" aria-pressed="false">Black ink</button></div><span class="note" id="stNote"></span></div>
   <div class="deck" id="deck" tabindex="0" aria-label="Highlight cards"></div>
   <div class="copy"><button type="button" id="copyBtn">Copy recap text</button><span id="copyMsg">Paste it into a post or a message.</span></div>
  </div>
@@ -473,7 +473,7 @@ function cardHTML(o,i){
   if(STYLE!=='card')return`<div class="slot"><div class="pv${INK==='black'?' lt':''}" data-i="${i}" role="img" aria-label="${esc(o.t+': '+(o.v||'')+' '+(o.u||''))}"></div>${actsHTML(i)}</div>`;
   return`<div class="slot"><article class="card c${o.c}">${deco}<div class="k">${esc(o.k)}</div><div>${mid}</div><div><div class="t">${esc(o.t)}</div>${o.s?`<div class="s">${esc(o.s)}</div>`:''}${xh}</div></article>${actsHTML(i)}</div>`;
 }
-const actsHTML=i=>`<div class="acts"><button type="button" data-a="copy" data-i="${i}">Copy image</button><button type="button" data-a="dl" data-i="${i}">Download</button><button type="button" data-a="view" data-i="${i}">View</button></div>`;
+const actsHTML=i=>`<div class="acts"><button type="button" data-a="copy" data-i="${i}">Copy image</button><button type="button" data-a="dl" data-i="${i}">Download</button></div>`;
 function cards(S){
   const t=S.t,y=S.year,k=`Mileposts · ${y}`,C=[],txt=[`My ${y} in motion (Mileposts)`];
   const add=o=>C.push({k,...o});
@@ -685,8 +685,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').hidden=t
 deck.addEventListener('click',e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;const i=+b.dataset.i,a=b.dataset.a,o=CARDS[i];
   if(a==='copy'){
-    if(!navigator.clipboard?.write||!window.ClipboardItem){flash(b,'Use View');view(i);return}
-    navigator.clipboard.write([new ClipboardItem({'image/png':blobOf(i)})]).then(()=>flash(b,'Copied'),()=>{flash(b,'Use View');view(i)});
+    if(!navigator.clipboard?.write||!window.ClipboardItem){flash(b,'Hold image');view(i);return}
+    navigator.clipboard.write([new ClipboardItem({'image/png':blobOf(i)})]).then(()=>flash(b,'Copied'),()=>{flash(b,'Hold image');view(i)});
   }
   if(a==='dl'){
     const name=`mileposts-${YEAR}-${o.f}-${STYLE}${STYLE==='card'?'':'-'+INK}.png`;
@@ -695,9 +695,8 @@ deck.addEventListener('click',e=>{
         if(navigator.canShare&&navigator.canShare({files:[f]})&&/Android|iPhone|iPad/i.test(navigator.userAgent))return navigator.share({files:[f]}).then(()=>flash(b,'Shared'),()=>{});
         const u=URL.createObjectURL(bl),a2=document.createElement('a');a2.href=u;a2.download=name;document.body.appendChild(a2);a2.click();a2.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);flash(b,'Saved')});return}
       view(i);return}
-    blobOf(i).then(bl=>DL.save({filename:name,data:bl})).then(()=>flash(b,'Saved'),err=>{const code=err?.code;if(code==='declined')flash(b,'Cancelled');else if(code==='rate_limited')flash(b,'Try again');else{flash(b,'Use View');view(i)}});
+    blobOf(i).then(bl=>DL.save({filename:name,data:bl})).then(()=>flash(b,'Saved'),err=>{const code=err?.code;if(code==='declined')flash(b,'Cancelled');else if(code==='rate_limited')flash(b,'Try again');else{flash(b,'Hold image');view(i)}});
   }
-  if(a==='view')view(i);
 });
 const NOTES={editorial:'Serif numbers and fine print on a clear background, to lay over your photo.',ticket:'A framed stat slip on a clear background, to lay over your photo.',card:'The full colour card, 1080 × 1350.'};
 function setStyle(v,ink){STYLE=v;if(ink)INK=ink;document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.st===STYLE));document.querySelectorAll('[data-ink]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ink===INK));
